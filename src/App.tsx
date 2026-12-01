@@ -1,21 +1,40 @@
+import { Suspense, lazy } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout'
 import { SessionProvider, useSession } from './lib/session'
-import Dashboard from './pages/Dashboard'
-import IncidentCard from './pages/IncidentCard'
-import Incidents from './pages/Incidents'
-import Login from './pages/Login'
-import Monitor from './pages/Monitor'
-import Graph from './pages/Graph'
-import { ObjectCard, ObjectsList, RealitiesList, RealityCard, StaffCard, StaffList, SubjectCard, SubjectsList } from './pages/Registries'
-import Tasks from './pages/Tasks'
-import { MailPage, Masking, Operations, Regulations, Tech } from './pages/Service'
-import Signals from './pages/Signals'
+const Dashboard = lazy(() => import('./pages/Dashboard'))
+const IncidentCard = lazy(() => import('./pages/IncidentCard'))
+const Incidents = lazy(() => import('./pages/Incidents'))
+const Login = lazy(() => import('./pages/Login'))
+const Monitor = lazy(() => import('./pages/Monitor'))
+const Graph = lazy(() => import('./pages/Graph'))
+const reg = () => import('./pages/Registries')
+const ObjectCard = lazy(() => reg().then((m) => ({ default: m.ObjectCard })))
+const ObjectsList = lazy(() => reg().then((m) => ({ default: m.ObjectsList })))
+const RealitiesList = lazy(() => reg().then((m) => ({ default: m.RealitiesList })))
+const RealityCard = lazy(() => reg().then((m) => ({ default: m.RealityCard })))
+const StaffCard = lazy(() => reg().then((m) => ({ default: m.StaffCard })))
+const StaffList = lazy(() => reg().then((m) => ({ default: m.StaffList })))
+const SubjectCard = lazy(() => reg().then((m) => ({ default: m.SubjectCard })))
+const SubjectsList = lazy(() => reg().then((m) => ({ default: m.SubjectsList })))
+const Tasks = lazy(() => import('./pages/Tasks'))
+const svc = () => import('./pages/Service')
+const MailPage = lazy(() => svc().then((m) => ({ default: m.MailPage })))
+const Masking = lazy(() => svc().then((m) => ({ default: m.Masking })))
+const Operations = lazy(() => svc().then((m) => ({ default: m.Operations })))
+const Regulations = lazy(() => svc().then((m) => ({ default: m.Regulations })))
+const Tech = lazy(() => svc().then((m) => ({ default: m.Tech })))
+const Signals = lazy(() => import('./pages/Signals'))
+
+function Loading() {
+  return <div className="py-24 text-center font-mono text-xs tracking-widest text-dim">ЗАГРУЗКА…</div>
+}
 
 function Gate() {
   const { operator } = useSession()
-  if (!operator) return <Login />
+  if (!operator) return <Suspense fallback={<Loading />}><Login /></Suspense>
   return (
+    <Suspense fallback={<Loading />}>
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<Dashboard />} />
@@ -41,6 +60,7 @@ function Gate() {
         <Route path="*" element={<div className="py-16 text-center text-dim">Раздел не найден.</div>} />
       </Route>
     </Routes>
+    </Suspense>
   )
 }
 
