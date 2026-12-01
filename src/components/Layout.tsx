@@ -1,194 +1,234 @@
-import { useEffect, useMemo, useState } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { incidents, objects, signals, subjects } from '../data'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { incidents, objects, realities, signals, subjects } from '../data'
 import { CLEARANCE_NAMES, useSession } from '../lib/session'
+import { Emblem } from './ui'
 
-const NAV: { group: string; items: { to: string; label: string; badge?: () => number }[] }[] = [
+type Item = { to: string; label: string }
+const GROUPS: { key: string; label: string; items: Item[]; count?: () => number }[] = [
+  { key: 'brief', label: 'Сводка', items: [{ to: '/', label: 'Сводка' }] },
+  { key: 'map', label: 'Карта', items: [{ to: '/monitor', label: 'Карта' }] },
+  { key: 'sig', label: 'Сигналы', items: [{ to: '/signals', label: 'Сигналы' }], count: () => signals.filter((s) => s.verdict === 'не разобран').length },
   {
-    group: 'Обзор',
+    key: 'cases',
+    label: 'Дела',
     items: [
-      { to: '/', label: 'Командный центр' },
-      { to: '/monitor', label: 'Глобальный монитор' },
-      { to: '/signals', label: 'Поток сигналов', badge: () => signals.filter((s) => s.verdict === 'не разобран').length },
-    ],
-  },
-  {
-    group: 'Дела',
-    items: [
-      { to: '/incidents', label: 'Реестр инцидентов', badge: () => incidents.filter((i) => i.active).length },
+      { to: '/incidents', label: 'Реестр дел' },
       { to: '/operations', label: 'Операции' },
       { to: '/masking', label: 'Маскировка' },
     ],
+    count: () => incidents.filter((i) => i.active).length,
   },
   {
-    group: 'Реестры',
+    key: 'files',
+    label: 'Картотека',
     items: [
       { to: '/subjects', label: 'Субъекты' },
       { to: '/objects', label: 'Объекты' },
       { to: '/realities', label: 'Реальности' },
-      { to: '/tech', label: 'Технологии Управления' },
+      { to: '/tech', label: 'Технологии' },
     ],
   },
   {
-    group: 'Служебное',
+    key: 'office',
+    label: 'Канцелярия',
     items: [
-      { to: '/mail', label: 'Служебная почта' },
+      { to: '/mail', label: 'Почта' },
       { to: '/regulations', label: 'Регламенты' },
     ],
   },
 ]
 
+function groupOf(path: string) {
+  if (path === '/') return GROUPS[0]
+  return GROUPS.find((g) => g.items.some((i) => i.to !== '/' && path.startsWith(i.to))) ?? GROUPS[0]
+}
+
 function useClock() {
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), 1000)
+    const t = setInterval(() => setNow(new Date()), 15000)
     return () => clearInterval(t)
   }, [])
   return now
 }
 
-export default function Layout() {
-  const { operator, clearance, editor, setEditor, logout } = useSession()
-  const [open, setOpen] = useState(false)
+function Palette({ onClose }: { onClose: () => void }) {
   const [q, setQ] = useState('')
-  const loc = useLocation()
   const nav = useNavigate()
-  const now = useClock()
-
-  useEffect(() => setOpen(false), [loc.pathname])
-
-  const active = incidents.filter((i) => i.active)
-  const ticker = useMemo(() => {
-    const items = active
-      .sort((a, b) => b.threatClass - a.threatClass)
-      .map((i) => `${i.id} · ${i.title.toUpperCase()} · КЛ-${i.threatClass} · ${i.status.toUpperCase()}`)
-    return items.length ? items.join('   ///   ') : 'АКТИВНЫХ ИНЦИДЕНТОВ НЕТ'
-  }, [active])
-
+  const ref = useRef<HTMLInputElement>(null)
+  useEffect(() => ref.current?.focus(), [])
   const results = useMemo(() => {
     const s = q.trim().toLowerCase()
-    if (s.length < 2) return []
-    const r: { to: string; code: string; title: string }[] = []
-    for (const i of incidents) if ((i.id + i.title + i.location).toLowerCase().includes(s)) r.push({ to: `/incidents/${encodeURIComponent(i.id)}`, code: i.id, title: i.title })
-    for (const x of subjects) if ((x.id + x.name + (x.alias ?? '')).toLowerCase().includes(s)) r.push({ to: `/subjects/${encodeURIComponent(x.id)}`, code: x.id, title: x.name })
-    for (const x of objects) if ((x.id + x.name).toLowerCase().includes(s)) r.push({ to: `/objects/${encodeURIComponent(x.id)}`, code: x.id, title: x.name })
-    return r.slice(0, 8)
+    const r: { to: string; code: string; title: string; kind: string }[] = []
+    const ok = (t: string) => !s || t.toLowerCase().includes(s)
+    for (const i of incidents) if (ok(i.id + i.title + i.location)) r.push({ to: `/incidents/${encodeURIComponent(i.id)}`, code: i.id, title: i.title, kind: 'дело' })
+    for (const x of subjects) if (ok(x.id + x.name + (x.alias ?? ''))) r.push({ to: `/subjects/${encodeURIComponent(x.id)}`, code: x.id, title: x.name, kind: 'субъект' })
+    for (const x of objects) if (ok(x.id + x.name)) r.push({ to: `/objects/${encodeURIComponent(x.id)}`, code: x.id, title: x.name, kind: 'объект' })
+    for (const x of realities) if (ok(x.code + x.name)) r.push({ to: `/realities/${encodeURIComponent(x.code)}`, code: x.code, title: x.name, kind: 'реальность' })
+    return r.slice(0, 12)
   }, [q])
+  return (
+    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 p-4 pt-[12vh] backdrop-blur-sm" onClick={onClose}>
+      <div className="w-full max-w-xl overflow-hidden rounded-lg border border-line-2 bg-surface shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <input
+          ref={ref}
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') onClose()
+            if (e.key === 'Enter' && results[0]) {
+              nav(results[0].to)
+              onClose()
+            }
+          }}
+          placeholder="Номер дела, имя субъекта, объект, реальность…"
+          className="w-full border-b border-line bg-transparent px-5 py-4 text-[15px] placeholder:text-faint focus:outline-none"
+        />
+        <ul className="max-h-[50vh] overflow-y-auto py-1">
+          {results.map((r) => (
+            <li key={r.to}>
+              <button
+                onClick={() => {
+                  nav(r.to)
+                  onClose()
+                }}
+                className="flex w-full items-baseline gap-3 px-5 py-2.5 text-left hover:bg-surface-2"
+              >
+                <span className="w-32 shrink-0 font-mono text-xs text-acc">{r.code}</span>
+                <span className="min-w-0 flex-1 truncate">{r.title}</span>
+                <span className="text-xs text-faint">{r.kind}</span>
+              </button>
+            </li>
+          ))}
+          {results.length === 0 && <li className="px-5 py-6 text-center text-sm text-dim">Ничего не найдено.</li>}
+        </ul>
+      </div>
+    </div>
+  )
+}
+
+export default function Layout() {
+  const { operator, clearance, editor, setEditor, logout } = useSession()
+  const loc = useLocation()
+  const now = useClock()
+  const [palette, setPalette] = useState(false)
+  const [menu, setMenu] = useState(false)
+  const group = groupOf(loc.pathname)
+
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setPalette(true)
+      }
+    }
+    window.addEventListener('keydown', h)
+    return () => window.removeEventListener('keydown', h)
+  }, [])
+  useEffect(() => {
+    setMenu(false)
+    window.scrollTo(0, 0)
+  }, [loc.pathname])
 
   return (
-    <div className="flex h-full">
-      {/* Боковая панель */}
-      <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-line bg-panel transition-transform md:static md:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full'}`}
-      >
-        <div className="flex items-center gap-3 border-b border-line px-4 py-4">
-          <svg viewBox="0 0 32 32" className="h-8 w-8 shrink-0">
-            <path d="M16 3 28 10v12L16 29 4 22V10Z" fill="none" stroke="#4fe0a6" strokeWidth="2" />
-            <circle cx="16" cy="16" r="4" fill="#4fe0a6" />
-          </svg>
-          <div>
-            <div className="font-mono text-sm font-bold tracking-widest text-acc">УПРАВЛЕНИЕ</div>
-            <div className="font-mono text-[10px] text-dim">УМИ · рабочий терминал</div>
-          </div>
-        </div>
-        <nav className="flex-1 overflow-y-auto py-3">
-          {NAV.map((g) => (
-            <div key={g.group} className="mb-3">
-              <div className="label px-4 py-1.5">{g.group}</div>
-              {g.items.map((it) => {
-                const b = it.badge?.()
-                return (
-                  <NavLink
-                    key={it.to}
-                    to={it.to}
-                    end={it.to === '/'}
-                    className={({ isActive }) =>
-                      `flex items-center justify-between border-l-2 px-4 py-2 text-sm transition-colors ${
-                        isActive ? 'border-acc bg-acc/10 text-acc' : 'border-transparent text-ink/75 hover:bg-panel-2 hover:text-ink'
-                      }`
-                    }
-                  >
-                    <span>{it.label}</span>
-                    {!!b && <span className="font-mono text-[10px] text-crit">{b}</span>}
-                  </NavLink>
-                )
-              })}
-            </div>
-          ))}
-        </nav>
-        <div className="border-t border-line p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <div className="font-mono text-sm text-ink">{operator}</div>
-              <div className="font-mono text-[10px] text-dim">
-                Допуск {clearance} · {CLEARANCE_NAMES[clearance]}
-              </div>
-            </div>
-            <button onClick={logout} className="border border-line-2 px-2 py-1 font-mono text-[10px] text-dim hover:border-crit hover:text-crit">
-              ВЫХОД
-            </button>
-          </div>
-          <label className="mt-3 flex cursor-pointer items-center justify-between gap-2 text-xs text-dim">
-            <span>Справка редактора (вне мира)</span>
-            <input type="checkbox" checked={editor} onChange={(e) => setEditor(e.target.checked)} className="accent-[#b07cff]" />
-          </label>
-        </div>
-      </aside>
-      {open && <div className="fixed inset-0 z-30 bg-black/60 md:hidden" onClick={() => setOpen(false)} />}
+    <div className="min-h-full">
+      <header className="sticky top-0 z-40 border-b border-line bg-bg/95 backdrop-blur">
+        <div className="mx-auto flex max-w-[1400px] items-center gap-4 px-4 md:px-8">
+          <Link to="/" className="flex shrink-0 items-center gap-2.5 py-3 text-ink">
+            <Emblem className="h-8 w-8" />
+            <span className="hidden leading-none sm:block">
+              <span className="block font-display text-[13px] font-semibold tracking-[0.2em]">УПРАВЛЕНИЕ</span>
+              <span className="mt-1 block font-mono text-[10px] text-dim">по межмировым инцидентам</span>
+            </span>
+          </Link>
 
-      {/* Основная область */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center gap-3 border-b border-line bg-panel px-4 py-2.5">
-          <button className="border border-line-2 px-2 py-1 font-mono text-xs md:hidden" onClick={() => setOpen(true)}>
-            ☰
+          <nav className="-mb-px flex min-w-0 flex-1 gap-1 overflow-x-auto md:ml-6">
+            {GROUPS.map((g) => {
+              const on = g === group
+              const n = g.count?.()
+              return (
+                <NavLink
+                  key={g.key}
+                  to={g.items[0].to}
+                  className={`flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-[18px] text-[14px] transition-colors ${on ? 'border-acc text-ink' : 'border-transparent text-dim hover:text-ink'}`}
+                >
+                  {g.label}
+                  {!!n && <span className={`rounded-full px-1.5 font-mono text-[10px] ${on ? 'bg-acc text-bg' : 'bg-surface-2 text-dim'}`}>{n}</span>}
+                </NavLink>
+              )
+            })}
+          </nav>
+
+          <button onClick={() => setPalette(true)} className="hidden shrink-0 items-center gap-3 rounded-md border border-line-2 px-3 py-1.5 text-sm text-dim hover:text-ink lg:flex">
+            Поиск <kbd className="font-mono text-[10px] text-faint">Ctrl K</kbd>
           </button>
-          <div className="relative min-w-0 flex-1 md:max-w-md">
-            <input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Поиск: дела, субъекты, объекты…"
-              className="w-full border border-line bg-bg px-3 py-1.5 font-mono text-xs text-ink placeholder:text-faint focus:border-acc focus:outline-none"
-            />
-            {results.length > 0 && (
-              <div className="absolute top-full right-0 left-0 z-50 mt-1 border border-line-2 bg-panel shadow-xl">
-                {results.map((r) => (
-                  <button
-                    key={r.to}
-                    onClick={() => {
-                      nav(r.to)
-                      setQ('')
-                    }}
-                    className="flex w-full gap-3 px-3 py-2 text-left text-sm hover:bg-panel-2"
-                  >
-                    <span className="shrink-0 font-mono text-xs text-acc">{r.code}</span>
-                    <span className="truncate">{r.title}</span>
-                  </button>
+          <button onClick={() => setPalette(true)} className="shrink-0 rounded-md border border-line-2 px-2.5 py-1.5 text-sm text-dim lg:hidden" aria-label="Поиск">
+            ⌕
+          </button>
+
+          <div className="relative shrink-0">
+            <button onClick={() => setMenu((m) => !m)} className="flex items-center gap-2.5 rounded-md py-1.5 pr-1 pl-2 hover:bg-surface">
+              <span className="hidden text-right leading-tight md:block">
+                <span className="block text-[13px]">{operator}</span>
+                <span className="block font-mono text-[10px] text-dim">{now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })} · смена 2</span>
+              </span>
+              <span className="flex gap-[2px]" title={`Допуск ${clearance}`}>
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <span key={n} className={`h-4 w-1.5 rounded-[1px] ${n <= clearance ? 'bg-acc' : 'bg-line-2'}`} />
                 ))}
+              </span>
+            </button>
+            {menu && (
+              <div className="absolute top-full right-0 mt-2 w-72 rounded-lg border border-line-2 bg-surface p-4 shadow-2xl">
+                <div className="kicker">Сотрудник</div>
+                <div className="mt-1 font-display text-sm">{operator}</div>
+                <div className="mt-1 text-sm text-dim">
+                  Допуск {clearance} · {CLEARANCE_NAMES[clearance]}
+                </div>
+                <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-md bg-note/10 p-3">
+                  <input type="checkbox" checked={editor} onChange={(e) => setEditor(e.target.checked)} className="mt-1 accent-[#f3df72]" />
+                  <span>
+                    <span className="block text-sm">Справка редактора</span>
+                    <span className="block text-xs text-dim">Показывать стикеры с каноном оригинальных произведений (вне мира)</span>
+                  </span>
+                </label>
+                <button onClick={logout} className="mt-4 w-full rounded-md border border-line-2 py-2 text-sm text-dim hover:border-stamp hover:text-stamp">
+                  Завершить смену
+                </button>
               </div>
             )}
           </div>
-          <div className="ml-auto hidden items-center gap-4 font-mono text-xs sm:flex">
-            <span className="flex items-center gap-1.5 text-acc">
-              <span className="blink inline-block h-2 w-2 rounded-full bg-acc" /> СЕТЬ К-5 В НОРМЕ
-            </span>
-            <span className="tabular-nums text-dim">
-              {now.toLocaleDateString('ru-RU')} {now.toLocaleTimeString('ru-RU')}
-            </span>
-          </div>
-        </header>
-        <div className="flex items-stretch overflow-hidden border-b border-crit/40 bg-crit/10">
-          <div className="shrink-0 bg-crit px-3 py-1.5 font-mono text-[11px] font-bold text-bg">АКТИВНО</div>
-          <div className="relative flex-1 overflow-hidden">
-            <div className="ticker absolute flex whitespace-nowrap py-1.5 font-mono text-[11px] text-crit">
-              <span className="px-6">{ticker}</span>
-              <span className="px-6">{ticker}</span>
+        </div>
+
+        {group.items.length > 1 && (
+          <div className="border-t border-line bg-bg-2">
+            <div className="mx-auto flex max-w-[1400px] gap-1 overflow-x-auto px-4 py-1.5 md:px-8">
+              {group.items.map((i) => (
+                <NavLink
+                  key={i.to}
+                  to={i.to}
+                  className={({ isActive }) =>
+                    `shrink-0 rounded-md px-3 py-1.5 text-[13px] ${isActive || loc.pathname.startsWith(i.to + '/') ? 'bg-surface-2 text-ink' : 'text-dim hover:text-ink'}`
+                  }
+                >
+                  {i.label}
+                </NavLink>
+              ))}
             </div>
           </div>
-        </div>
-        <main className="flex-1 overflow-y-auto px-4 py-6 md:px-8">
-          <Outlet />
-        </main>
-      </div>
+        )}
+      </header>
+
+      <main className="mx-auto max-w-[1400px] px-4 py-8 md:px-8 md:py-10">
+        <Outlet />
+      </main>
+
+      <footer className="mx-auto max-w-[1400px] border-t border-line px-4 py-6 font-mono text-[11px] text-faint md:px-8">
+        УМИ · внутренняя сеть · все действия протоколируются · {now.toLocaleDateString('ru-RU')}
+      </footer>
+
+      {palette && <Palette onClose={() => setPalette(false)} />}
     </div>
   )
 }
