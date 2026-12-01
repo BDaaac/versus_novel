@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { incidents, objects, realities, signals, subjects } from '../data'
 import { CLEARANCE_NAMES, useSession } from '../lib/session'
+import Backdrop from './Backdrop'
 import { Emblem } from './ui'
 
 type Item = { to: string; label: string }
@@ -14,11 +15,13 @@ const GROUPS: { key: string; label: string; items: Item[]; count?: () => number 
     label: 'Дела',
     items: [
       { to: '/incidents', label: 'Реестр дел' },
+      { to: '/tasks', label: 'Задачи' },
       { to: '/operations', label: 'Операции' },
       { to: '/masking', label: 'Маскировка' },
     ],
     count: () => incidents.filter((i) => i.active).length,
   },
+  { key: 'graph', label: 'Связи', items: [{ to: '/graph', label: 'Связи' }] },
   {
     key: 'files',
     label: 'Картотека',
@@ -26,6 +29,7 @@ const GROUPS: { key: string; label: string; items: Item[]; count?: () => number 
       { to: '/subjects', label: 'Субъекты' },
       { to: '/objects', label: 'Объекты' },
       { to: '/realities', label: 'Реальности' },
+      { to: '/staff', label: 'Сотрудники' },
       { to: '/tech', label: 'Технологии' },
     ],
   },
@@ -95,7 +99,7 @@ function Palette({ onClose }: { onClose: () => void }) {
                 }}
                 className="flex w-full items-baseline gap-3 px-5 py-2.5 text-left hover:bg-surface-2"
               >
-                <span className="w-32 shrink-0 font-mono text-xs text-acc">{r.code}</span>
+                <span className="w-32 shrink-0 font-mono text-xs text-teal">{r.code}</span>
                 <span className="min-w-0 flex-1 truncate">{r.title}</span>
                 <span className="text-xs text-faint">{r.kind}</span>
               </button>
@@ -132,13 +136,14 @@ export default function Layout() {
   }, [loc.pathname])
 
   return (
-    <div className="min-h-full">
-      <header className="sticky top-0 z-40 border-b border-line bg-bg/95 backdrop-blur">
+    <div className="relative min-h-full">
+      <Backdrop />
+      <header className="sticky top-0 z-40 border-b border-line bg-bg/80 backdrop-blur-md">
         <div className="mx-auto flex max-w-[1400px] items-center gap-4 px-4 md:px-8">
           <Link to="/" className="flex shrink-0 items-center gap-2.5 py-3 text-ink">
-            <Emblem className="h-8 w-8" />
+            <Emblem className="h-9 w-9 text-teal" />
             <span className="hidden leading-none sm:block">
-              <span className="block font-display text-[13px] font-semibold tracking-[0.2em]">УПРАВЛЕНИЕ</span>
+              <span className="block font-display text-[19px] leading-none">Управление</span>
               <span className="mt-1 block font-mono text-[10px] text-dim">по межмировым инцидентам</span>
             </span>
           </Link>
@@ -151,10 +156,10 @@ export default function Layout() {
                 <NavLink
                   key={g.key}
                   to={g.items[0].to}
-                  className={`flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-[18px] text-[14px] transition-colors ${on ? 'border-acc text-ink' : 'border-transparent text-dim hover:text-ink'}`}
+                  className={`flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-[18px] text-[14px] transition-colors ${on ? 'border-teal text-ink' : 'border-transparent text-dim hover:text-ink'}`}
                 >
                   {g.label}
-                  {!!n && <span className={`rounded-full px-1.5 font-mono text-[10px] ${on ? 'bg-acc text-bg' : 'bg-surface-2 text-dim'}`}>{n}</span>}
+                  {!!n && <span className={`rounded-full px-1.5 font-mono text-[10px] ${on ? 'bg-teal text-bg' : 'bg-surface-2 text-dim'}`}>{n}</span>}
                 </NavLink>
               )
             })}
@@ -175,7 +180,7 @@ export default function Layout() {
               </span>
               <span className="flex gap-[2px]" title={`Допуск ${clearance}`}>
                 {[1, 2, 3, 4, 5].map((n) => (
-                  <span key={n} className={`h-4 w-1.5 rounded-[1px] ${n <= clearance ? 'bg-acc' : 'bg-line-2'}`} />
+                  <span key={n} className={`h-4 w-1.5 -skew-x-12 ${n <= clearance ? 'bg-teal' : 'bg-line-2'}`} />
                 ))}
               </span>
             </button>
@@ -186,14 +191,14 @@ export default function Layout() {
                 <div className="mt-1 text-sm text-dim">
                   Допуск {clearance} · {CLEARANCE_NAMES[clearance]}
                 </div>
-                <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-md bg-note/10 p-3">
-                  <input type="checkbox" checked={editor} onChange={(e) => setEditor(e.target.checked)} className="mt-1 accent-[#f3df72]" />
+                <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-md bg-void/10 p-3">
+                  <input type="checkbox" checked={editor} onChange={(e) => setEditor(e.target.checked)} className="mt-1 accent-[#b49cff]" />
                   <span>
                     <span className="block text-sm">Справка редактора</span>
-                    <span className="block text-xs text-dim">Показывать стикеры с каноном оригинальных произведений (вне мира)</span>
+                    <span className="block text-xs text-dim">Показывать пометки о каноне оригинальных произведений (вне мира)</span>
                   </span>
                 </label>
-                <button onClick={logout} className="mt-4 w-full rounded-md border border-line-2 py-2 text-sm text-dim hover:border-stamp hover:text-stamp">
+                <button onClick={logout} className="mt-4 w-full rounded-md border border-line-2 py-2 text-sm text-dim hover:border-crit hover:text-crit">
                   Завершить смену
                 </button>
               </div>
@@ -202,7 +207,7 @@ export default function Layout() {
         </div>
 
         {group.items.length > 1 && (
-          <div className="border-t border-line bg-bg-2">
+          <div className="border-t border-line bg-bg-2/70">
             <div className="mx-auto flex max-w-[1400px] gap-1 overflow-x-auto px-4 py-1.5 md:px-8">
               {group.items.map((i) => (
                 <NavLink

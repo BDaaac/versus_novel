@@ -6,7 +6,9 @@ import IncidentCard from './pages/IncidentCard'
 import Incidents from './pages/Incidents'
 import Login from './pages/Login'
 import Monitor from './pages/Monitor'
-import { ObjectCard, ObjectsList, RealitiesList, RealityCard, SubjectCard, SubjectsList } from './pages/Registries'
+import Graph from './pages/Graph'
+import { ObjectCard, ObjectsList, RealitiesList, RealityCard, StaffCard, StaffList, SubjectCard, SubjectsList } from './pages/Registries'
+import Tasks from './pages/Tasks'
 import { MailPage, Masking, Operations, Regulations, Tech } from './pages/Service'
 import Signals from './pages/Signals'
 
@@ -21,6 +23,10 @@ function Gate() {
         <Route path="signals" element={<Signals />} />
         <Route path="incidents" element={<Incidents />} />
         <Route path="incidents/:id" element={<IncidentCard />} />
+        <Route path="tasks" element={<Tasks />} />
+        <Route path="graph" element={<Graph />} />
+        <Route path="staff" element={<StaffList />} />
+        <Route path="staff/:id" element={<StaffCard />} />
         <Route path="operations" element={<Operations />} />
         <Route path="masking" element={<Masking />} />
         <Route path="subjects" element={<SubjectsList />} />
@@ -32,7 +38,7 @@ function Gate() {
         <Route path="tech" element={<Tech />} />
         <Route path="mail" element={<MailPage />} />
         <Route path="regulations" element={<Regulations />} />
-        <Route path="*" element={<div className="panel p-8 text-center text-dim">Раздел не найден.</div>} />
+        <Route path="*" element={<div className="py-16 text-center text-dim">Раздел не найден.</div>} />
       </Route>
     </Routes>
   )

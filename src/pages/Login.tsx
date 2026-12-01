@@ -1,6 +1,10 @@
 import { useState } from 'react'
-import { Emblem } from '../components/ui'
+import Backdrop from '../components/Backdrop'
+import { Emblem, Frame } from '../components/ui'
 import { CLEARANCE_NAMES, useSession } from '../lib/session'
+import { BackgroundBeams } from '../vendor/aceternity/background-beams'
+import DecryptedText from '../vendor/reactbits/DecryptedText'
+import ShinyText from '../vendor/reactbits/ShinyText'
 
 export default function Login() {
   const { login } = useSession()
@@ -11,67 +15,57 @@ export default function Login() {
   const submit = (e: { preventDefault: () => void }) => {
     e.preventDefault()
     setBusy(true)
-    setTimeout(() => login(name.trim() || 'Сотрудник ' + Math.floor(1000 + Math.random() * 8999), level), 700)
+    setTimeout(() => login(name.trim() || 'Сотрудник ' + Math.floor(1000 + Math.random() * 8999), level), 800)
   }
 
   return (
-    <div className="flex min-h-full items-center justify-center p-4 py-12">
-      <div className="w-full max-w-[440px]">
-        <div className="mb-6 flex items-center gap-3 text-ink">
-          <Emblem className="h-10 w-10" />
-          <div>
-            <div className="font-display text-sm font-semibold tracking-[0.2em]">УПРАВЛЕНИЕ</div>
-            <div className="text-xs text-dim">по межмировым инцидентам</div>
-          </div>
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden p-4 py-12">
+      <Backdrop />
+      <BackgroundBeams className="opacity-60" />
+      <div className="relative z-10 w-full max-w-[460px]">
+        <div className="mb-8 flex flex-col items-center text-center">
+          <Emblem className="h-14 w-14 text-teal" />
+          <h1 className="mt-4 font-display text-[40px] leading-none">
+            <DecryptedText text="Управление" animateOn="view" sequential speed={40} encryptedClassName="text-teal/60" />
+          </h1>
+          <div className="mt-2 font-display text-lg text-teal italic">по межмировым инцидентам</div>
         </div>
 
-        {/* пропуск */}
-        <form onSubmit={submit} className="paper relative overflow-hidden rounded-lg">
-          <div className="flex items-center justify-between bg-paper-ink px-5 py-2 text-paper">
-            <span className="font-display text-[11px] tracking-[0.25em]">ПРОПУСК</span>
-            <span className="font-mono text-[11px]">№ {String(level).padStart(2, '0')}-{new Date().getFullYear()}</span>
-          </div>
-          <div className="grid grid-cols-[96px_1fr] gap-5 p-5">
-            <div className="flex h-28 items-end justify-center overflow-hidden rounded-sm border border-paper-line bg-paper-2">
-              <svg viewBox="0 0 60 70" className="h-24 w-20 text-paper-dim" aria-hidden>
-                <circle cx="30" cy="24" r="13" fill="currentColor" opacity=".55" />
-                <path d="M4 70c2-16 12-24 26-24s24 8 26 24Z" fill="currentColor" opacity=".55" />
-              </svg>
+        <form onSubmit={submit}>
+          <Frame tone="teal" aug="tl-clip tr-clip br-clip bl-clip border" className="p-7">
+            <div className="flex items-center justify-between">
+              <span className="kicker">Пропуск сотрудника</span>
+              <span className="font-mono text-[11px] text-dim">№ {String(level).padStart(2, '0')}-2026</span>
             </div>
-            <div className="min-w-0">
-              <label className="block font-mono text-[10px] tracking-widest text-paper-dim uppercase">Позывной</label>
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Аналитик-7"
-                className="mt-1 w-full border-b-2 border-paper-ink/40 bg-transparent py-1 font-mono text-lg text-paper-ink placeholder:text-paper-dim/60 focus:border-stamp focus:outline-none"
-              />
-              <div className="mt-4 font-mono text-[10px] tracking-widest text-paper-dim uppercase">Допуск</div>
-              <div className="mt-1.5 flex gap-1.5">
-                {[1, 2, 3, 4, 5].map((l) => (
-                  <button
-                    type="button"
-                    key={l}
-                    onClick={() => setLevel(l)}
-                    className={`h-9 w-9 rounded-sm border-2 font-display text-sm ${l <= level ? 'border-paper-ink bg-paper-ink text-paper' : 'border-paper-ink/30 text-paper-dim'}`}
-                  >
-                    {l}
-                  </button>
-                ))}
-              </div>
-              <div className="mt-1.5 text-sm text-paper-dim">{CLEARANCE_NAMES[level]}</div>
+            <label className="kicker mt-6 block text-[10px]!">Позывной</label>
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Аналитик-7"
+              className="mt-2 w-full border-b border-line-2 bg-transparent py-2 font-display text-2xl placeholder:text-faint focus:border-teal focus:outline-none"
+            />
+            <div className="kicker mt-6 text-[10px]!">Уровень допуска</div>
+            <div className="mt-2 flex gap-2">
+              {[1, 2, 3, 4, 5].map((l) => (
+                <button
+                  type="button"
+                  key={l}
+                  onClick={() => setLevel(l)}
+                  className={`h-11 flex-1 -skew-x-12 border font-mono text-sm transition-colors ${l <= level ? 'border-teal bg-teal/20 text-ink' : 'border-line-2 text-faint hover:text-ink'}`}
+                >
+                  <span className="inline-block skew-x-12">{l}</span>
+                </button>
+              ))}
             </div>
-          </div>
-          <div className="border-t border-dashed border-paper-line px-5 py-3 pr-40 text-xs leading-relaxed text-paper-dim">
-            Пропуск действителен только на территории объектов Управления. Передача третьим лицам запрещена.
-          </div>
-          <span className="stamp pointer-events-none absolute right-5 bottom-5 rotate-[-10deg] text-[10px] text-stamp">Действителен</span>
+            <div className="mt-2 text-sm text-dim">{CLEARANCE_NAMES[level]}</div>
+          </Frame>
+          <button disabled={busy} className="mt-5 w-full bg-teal py-3.5 font-mono text-sm tracking-[0.2em] text-bg hover:brightness-110 disabled:opacity-60" data-augmented-ui="tl-clip br-clip">
+            {busy ? 'ПРОВЕРКА ДОПУСКА…' : 'НАЧАТЬ СМЕНУ'}
+          </button>
         </form>
-
-        <button onClick={submit} disabled={busy} className="mt-5 w-full rounded-md bg-acc py-3 font-display text-sm tracking-[0.15em] text-bg hover:brightness-110 disabled:opacity-60">
-          {busy ? 'ПРОВЕРКА ПРОПУСКА…' : 'НАЧАТЬ СМЕНУ'}
-        </button>
-        <p className="mt-4 text-center text-xs text-faint">Все действия в системе протоколируются.</p>
+        <div className="mt-5 text-center text-xs">
+          <ShinyText text="Все действия в системе протоколируются" color="#56656f" shineColor="#8fd1c6" speed={4} />
+        </div>
       </div>
     </div>
   )

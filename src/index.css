@@ -1,102 +1,89 @@
-@import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=Golos+Text:wght@400;500;600&family=PT+Mono&family=Caveat:wght@500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;0,500;1,400;1,500&family=Golos+Text:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
 @import 'tailwindcss';
+@import 'augmented-ui/augmented-ui.min.css';
 
 @theme {
-  --font-display: 'Unbounded', system-ui, sans-serif;
+  --font-display: 'Spectral', Georgia, serif;
   --font-sans: 'Golos Text', system-ui, sans-serif;
-  --font-mono: 'PT Mono', ui-monospace, monospace;
-  --font-hand: 'Caveat', cursive;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
-  /* «стол дежурного»: графит, тёплый белый, сигнальный оранжевый */
-  --color-bg: #121314;
-  --color-bg-2: #17181a;
-  --color-surface: #1d1f21;
-  --color-surface-2: #24272a;
-  --color-line: #2c2f32;
-  --color-line-2: #3d4145;
-  --color-ink: #ebe6db;
-  --color-dim: #a29d92;
-  --color-faint: #66625a;
-  --color-acc: #ff6b2c;
-  --color-acc-soft: #ffb08a;
-  --color-ok: #86b59c;
-  --color-info: #7aa6c2;
-  --color-void: #b79be0;
+  /* «ночная обсерватория» */
+  --color-bg: #0a0f14;
+  --color-bg-2: #0d141a;
+  --color-surface: #101920;
+  --color-surface-2: #152029;
+  --color-line: #1e2b35;
+  --color-line-2: #2b3c48;
+  --color-ink: #e3eaed;
+  --color-dim: #8c9ba5;
+  --color-faint: #56656f;
 
-  /* бумага */
-  --color-paper: #ece5d3;
-  --color-paper-2: #e2d9c3;
-  --color-paper-line: #cbbf9f;
-  --color-paper-ink: #1f1c17;
-  --color-paper-dim: #6b6252;
-  --color-stamp: #b42a1f;
-  --color-note: #f3df72;
+  --color-acc: #f0a35e;      /* метки, активные дела */
+  --color-teal: #8fd1c6;     /* выделения, ссылки */
+  --color-void: #b49cff;     /* наблюдение, «вне мира» */
+  --color-ok: #7fcfa0;
+  --color-info: #7fb2e5;
+  --color-crit: #ff6b6b;
 
-  /* шкала классов угрозы */
-  --color-c1: #7aa6c2;
-  --color-c2: #c8b560;
-  --color-c3: #e8913a;
-  --color-c4: #e0542b;
-  --color-c5: #d0234a;
+  --color-c1: #7fb2e5;
+  --color-c2: #8fd1c6;
+  --color-c3: #e8c766;
+  --color-c4: #f0954f;
+  --color-c5: #ff5d6c;
 }
 
-html, body, #root { height: 100%; }
+html, body, #root { min-height: 100%; }
 body {
   background: var(--color-bg);
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
-::selection { background: var(--color-acc); color: #121314; }
+::selection { background: var(--color-teal); color: var(--color-bg); }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: var(--color-line-2); border: 3px solid var(--color-bg); border-radius: 10px; }
 ::-webkit-scrollbar-track { background: transparent; }
 
-/* подпись-«рубрика» */
-.kicker { font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--color-dim); }
+.kicker { font-family: var(--font-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--color-dim); }
 
-/* лист бумаги */
-.paper {
-  background-color: var(--color-paper);
-  color: var(--color-paper-ink);
-  background-image:
-    radial-gradient(circle at 20% 10%, rgba(255,255,255,.35), transparent 40%),
-    radial-gradient(circle at 90% 90%, rgba(120,95,50,.10), transparent 45%);
-  box-shadow: 0 1px 0 rgba(255,255,255,.4) inset, 0 12px 30px -12px rgba(0,0,0,.7);
+/* рамки augmented-ui: общие переменные */
+.frame {
+  --aug-border-all: 1px;
+  --aug-border-bg: var(--color-line-2);
+  --aug-inlay-all: 0px;
+  --aug-inlay-bg: color-mix(in srgb, var(--color-surface) 82%, transparent);
+  --aug-tl: 10px;
+  --aug-br: 10px;
 }
-.paper .redact { background: var(--color-paper-ink); color: var(--color-paper); }
-
-/* штамп */
-.stamp {
-  display: inline-block;
-  border: 2px solid currentColor;
-  padding: 2px 10px;
-  font-family: var(--font-display);
-  font-weight: 800;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-  border-radius: 3px;
-  opacity: .85;
-  mix-blend-mode: multiply;
-}
-
-/* стикер редактора */
-.note-card {
-  background: var(--color-note);
-  color: #2a2410;
-  box-shadow: 0 10px 20px -10px rgba(0,0,0,.6);
-  font-family: var(--font-hand);
-}
+.frame-acc { --aug-border-bg: color-mix(in srgb, var(--color-acc) 55%, transparent); }
+.frame-teal { --aug-border-bg: color-mix(in srgb, var(--color-teal) 45%, transparent); }
+.frame-void { --aug-border-bg: color-mix(in srgb, var(--color-void) 55%, transparent); }
 
 .redacted { background: var(--color-line-2); color: transparent; user-select: none; border-radius: 1px; }
 .doc-body { white-space: pre-wrap; }
 
-/* пульсация точки на карте */
-@keyframes pulse-ring { from { r: 3; opacity: .9; } to { r: 22; opacity: 0; } }
-.pulse { animation: pulse-ring 2.4s ease-out infinite; }
-@keyframes blink { 50% { opacity: .2; } }
+/* маркеры планеты */
+.mk { position: relative; width: 22px; height: 22px; transform: translate(-50%, -50%); cursor: pointer; pointer-events: auto; }
+.mk::before, .mk::after { content: ''; position: absolute; inset: 0; margin: auto; }
+.mk-open::before { width: 9px; height: 9px; border-radius: 50%; background: var(--c, #f0a35e); box-shadow: 0 0 10px 2px var(--c, #f0a35e); }
+.mk-open::after { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--c, #f0a35e); animation: mk-pulse 2.6s ease-out infinite; }
+.mk-watch::before { width: 11px; height: 11px; transform: rotate(45deg); border: 1.5px solid #b49cff; background: rgba(180,156,255,.25); box-shadow: 0 0 10px #b49cff; }
+.mk-watch::after { width: 4px; height: 4px; background: #e9e2ff; border-radius: 50%; }
+.mk-archive::before { width: 12px; height: 12px; border-radius: 50%; border: 1.5px dotted #9fb0b8; }
+.mk-multi::before { width: 8px; height: 8px; border-radius: 50%; background: #e3eaed; }
+.mk-multi::after { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid #e3eaed; box-shadow: 0 0 0 3px rgba(10,15,20,.6), 0 0 0 4.5px #e3eaed; }
+.mk-signal::before { width: 12px; height: 1.5px; background: #7fb2e5; }
+.mk-signal::after { width: 1.5px; height: 12px; background: #7fb2e5; box-shadow: 0 0 8px #7fb2e5; }
+.mk.sel { outline: 1px solid #e3eaed; outline-offset: 6px; border-radius: 50%; }
+@keyframes mk-pulse { from { transform: scale(.5); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
+
+/* медленные орбиты вокруг планеты */
+@keyframes orbit { to { transform: rotate(360deg); } }
+.orbit { animation: orbit 120s linear infinite; transform-origin: 50% 50%; transform-box: fill-box; }
+.orbit-rev { animation: orbit 180s linear infinite reverse; transform-origin: 50% 50%; transform-box: fill-box; }
+@keyframes blink { 50% { opacity: .25; } }
 .blink { animation: blink 1.6s steps(2) infinite; }
 
 @media (prefers-reduced-motion: reduce) {
-  .pulse, .blink { animation: none; }
+  .mk-open::after, .orbit, .orbit-rev, .blink { animation: none; }
 }

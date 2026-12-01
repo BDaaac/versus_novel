@@ -1,111 +1,99 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { CLASS_COLOR, Chip, ClassMark, PageHead, StatusTag, fmtDate } from '../components/ui'
-import { incidents, realities } from '../data'
+import { useNavigate } from 'react-router-dom'
+import { Chip, ClassMark, Frame, PageHead, PhaseTag, type Phase, StatusTag, fmtDate } from '../components/ui'
+import { byId, caseOf, incidents, phaseOf, realities } from '../data'
+
+const PRIO: Record<string, string> = { высокий: '#ff5d6c', средний: '#e8c766', низкий: '#8c9ba5' }
 
 export default function Incidents() {
+  const nav = useNavigate()
   const [q, setQ] = useState('')
-  const [cls, setCls] = useState(0)
+  const [phase, setPhase] = useState<'' | Phase>('')
   const [reality, setReality] = useState('')
-  const [mode, setMode] = useState<'all' | 'active' | 'closed'>('all')
 
   const rows = useMemo(
     () =>
       incidents.filter(
         (i) =>
-          (!q || (i.id + i.title + i.location + i.region).toLowerCase().includes(q.toLowerCase())) &&
-          (!cls || i.threatClass === cls) &&
-          (!reality || i.reality === reality) &&
-          (mode === 'all' || (mode === 'active' ? i.active : !i.active)),
+          (!q || (i.id + i.title + i.location).toLowerCase().includes(q.toLowerCase())) &&
+          (!phase || phaseOf(i) === phase) &&
+          (!reality || i.reality === reality),
       ),
-    [q, cls, reality, mode],
+    [q, phase, reality],
   )
-
-  // группировка по годам
-  const byYear = useMemo(() => {
-    const m = new Map<string, typeof rows>()
-    for (const r of rows) {
-      const y = r.detectedAt.slice(0, 4)
-      m.set(y, [...(m.get(y) ?? []), r])
-    }
-    return [...m.entries()]
-  }, [rows])
 
   return (
     <>
-      <PageHead path="дела · реестр" title="Реестр дел" sub={`${incidents.length} дел за всё время, ${incidents.filter((i) => i.active).length} в работе.`} />
+      <PageHead path="Дела · реестр" title="Реестр" accent="дел" sub="Каждое дело проходит три фазы: активно, пока идёт работа; стабилизировано, когда угроза сдержана, но не снята; закрыто после итогового заключения и разбора." />
 
-      <div className="mb-8 space-y-3">
+      <div className="mb-5 flex flex-wrap items-center gap-2">
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Номер, название, город…"
-          className="w-full rounded-md border border-line-2 bg-surface px-4 py-2.5 text-[15px] placeholder:text-faint focus:border-acc focus:outline-none md:max-w-md"
+          className="w-full rounded-md border border-line-2 bg-surface/70 px-4 py-2 text-[15px] placeholder:text-faint focus:border-teal focus:outline-none sm:w-72"
         />
-        <div className="flex flex-wrap items-center gap-2">
-          <Chip active={mode === 'all'} onClick={() => setMode('all')}>
-            все
+        {(['', 'Активен', 'Стабилизирован', 'Закрыт'] as const).map((p) => (
+          <Chip key={p || 'all'} active={phase === p} onClick={() => setPhase(p)}>
+            {p || 'все'} <span className="opacity-60">{p ? incidents.filter((i) => phaseOf(i) === p).length : incidents.length}</span>
           </Chip>
-          <Chip active={mode === 'active'} onClick={() => setMode('active')}>
-            в работе
-          </Chip>
-          <Chip active={mode === 'closed'} onClick={() => setMode('closed')}>
-            закрытые
-          </Chip>
-          <span className="mx-2 h-5 w-px bg-line-2" />
-          {[1, 2, 3, 4, 5].map((c) => (
-            <button key={c} onClick={() => setCls(cls === c ? 0 : c)} className={`rounded-md p-0.5 ${cls === c ? 'ring-2 ring-ink' : 'opacity-70 hover:opacity-100'}`}>
-              <ClassMark c={c} />
-            </button>
+        ))}
+        <select value={reality} onChange={(e) => setReality(e.target.value)} className="max-w-full rounded-md border border-line-2 bg-surface px-3 py-1.5 text-sm focus:outline-none">
+          <option value="">все реальности</option>
+          {realities.map((r) => (
+            <option key={r.code} value={r.code}>
+              {r.code} · {r.name}
+            </option>
           ))}
-          <span className="mx-2 h-5 w-px bg-line-2" />
-          <select value={reality} onChange={(e) => setReality(e.target.value)} className="max-w-full rounded-md border border-line-2 bg-surface px-3 py-1.5 text-sm text-ink focus:outline-none">
-            <option value="">все реальности</option>
-            {realities.map((r) => (
-              <option key={r.code} value={r.code}>
-                {r.code} · {r.name}
-              </option>
-            ))}
-          </select>
-        </div>
+        </select>
       </div>
 
-      {byYear.map(([y, list]) => (
-        <section key={y} className="mb-8">
-          <div className="mb-2 flex items-baseline gap-3">
-            <span className="font-display text-xl text-dim">{y}</span>
-            <span className="h-px flex-1 bg-line" />
-            <span className="font-mono text-xs text-faint">{list.length}</span>
-          </div>
-          <div className="space-y-2">
-            {list.map((i) => (
-              <Link
-                key={i.id}
-                to={`/incidents/${encodeURIComponent(i.id)}`}
-                className="group grid grid-cols-[6px_1fr] overflow-hidden rounded-md border border-line bg-surface transition-colors hover:border-line-2 hover:bg-surface-2"
-              >
-                <span style={{ background: i.active ? CLASS_COLOR[i.threatClass] : '#3d4145' }} />
-                <div className="grid gap-x-6 gap-y-1 px-4 py-3.5 md:grid-cols-[130px_minmax(0,1fr)_160px_230px] md:items-center">
-                  <div className="font-mono text-xs text-dim">{i.id}</div>
-                  <div className="min-w-0">
-                    <div className="font-medium group-hover:text-acc">{i.title}</div>
-                    <div className="truncate text-sm text-dim">
-                      {i.location} · {i.types.join(', ')}
+      <Frame className="overflow-x-auto">
+        <table className="w-full min-w-[980px] text-[14px]">
+          <thead>
+            <tr className="border-b border-line text-left">
+              {['Дело', 'Название', 'Фаза', 'Итог / статус', 'Приоритет', 'Класс', 'Командир', 'Задачи', 'Открыто'].map((h) => (
+                <th key={h} className="kicker px-4 py-3 font-normal">
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((i) => {
+              const c = caseOf(i.id)
+              const open = c.tasks.filter((t) => t.status === 'открыта' || t.status === 'просрочена').length
+              return (
+                <tr key={i.id} onClick={() => nav(`/incidents/${encodeURIComponent(i.id)}`)} className="cursor-pointer border-b border-line/60 hover:bg-surface-2/70">
+                  <td className="px-4 py-3 font-mono text-xs whitespace-nowrap text-dim">{i.id}</td>
+                  <td className="px-4 py-3">
+                    <div className="font-display text-[17px] leading-snug">{i.title}</div>
+                    <div className="text-[12px] text-faint">
+                      {i.reality} · {i.location.split(',').slice(-1)[0].trim()}
                     </div>
-                  </div>
-                  <div className="flex items-center gap-3">
+                  </td>
+                  <td className="px-4 py-3">
+                    <PhaseTag p={phaseOf(i)} />
+                  </td>
+                  <td className="px-4 py-3">
+                    <StatusTag s={i.status} />
+                  </td>
+                  <td className="px-4 py-3 text-[13px]" style={{ color: PRIO[c.priority] }}>
+                    {c.priority}
+                  </td>
+                  <td className="px-4 py-3">
                     <ClassMark c={i.threatClass} />
-                    <span className="font-mono text-xs text-faint">{i.reality}</span>
-                    <span className="font-mono text-xs text-faint">{fmtDate(i.detectedAt).slice(0, 5)}</span>
-                  </div>
-                  <StatusTag s={i.status} />
-                </div>
-              </Link>
-            ))}
-          </div>
-        </section>
-      ))}
-      {rows.length === 0 && <div className="rounded-md border border-dashed border-line-2 p-10 text-center text-dim">Ничего не найдено.</div>}
+                  </td>
+                  <td className="px-4 py-3 text-[13px] text-dim">{byId.staff(c.roles.commander)?.callsign ?? '—'}</td>
+                  <td className="px-4 py-3 font-mono text-xs">{c.tasks.length ? `${open} / ${c.tasks.length}` : '—'}</td>
+                  <td className="px-4 py-3 font-mono text-xs whitespace-nowrap text-dim">{fmtDate(i.detectedAt)}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+        {rows.length === 0 && <div className="p-10 text-center text-dim">Ничего не найдено.</div>}
+      </Frame>
     </>
   )
 }

@@ -1,5 +1,5 @@
 import { Link, useSearchParams } from 'react-router-dom'
-import { CLASS_NAME, ClassMark, Cleared, DocText, PageHead, ROMAN, Ref, Section, StatusTag, fmtDate } from '../components/ui'
+import { CLASS_NAME, ClassMark, Cleared, DocText, Frame, PageHead, ROMAN, Ref, Section, StatusTag, fmtDate } from '../components/ui'
 import { byId, incidents, mail, tech } from '../data'
 import { useSession } from '../lib/session'
 
@@ -13,24 +13,24 @@ export function Operations() {
   ]
   return (
     <>
-      <PageHead path="дела · диспетчерская" title="Операции" sub="Все операции по делам: что идёт сейчас, что провалилось и чем закончилось остальное." />
+      <PageHead path="Дела · диспетчерская" title="Операции" sub="Все операции по делам: что идёт сейчас, что провалилось и чем закончилось остальное." />
       <div className="space-y-12">
-        {groups.map(([key, title, list], n) => (
-          <Section key={key} n={String(n + 1).padStart(2, '0')} title={`${title} · ${list.length}`}>
+        {groups.map(([key, title, list]) => (
+          <Section key={key} title={`${title} · ${list.length}`}>
             {list.length === 0 && <p className="text-dim">Нет.</p>}
             <div className="grid gap-3 md:grid-cols-2">
               {list.map((o, k) => (
-                <div key={k} className="rounded-md border border-line bg-surface p-5" style={{ borderLeft: `3px solid ${key === 'идёт' ? '#ff6b2c' : key === 'провалена' ? '#b42a1f' : '#3d4145'}` }}>
-                  <div className="font-display text-[15px]">{o.code}</div>
+                <Frame key={k} tone={key === 'идёт' ? 'acc' : key === 'провалена' ? 'void' : undefined} className="p-5">
+                  <div className="font-display text-[19px]">{o.code}</div>
                   <div className="text-sm text-dim">{o.team}</div>
-                  <Link to={`/incidents/${encodeURIComponent(o.incident.id)}?tab=ops`} className="mt-2 flex items-center gap-2 text-sm hover:text-acc">
+                  <Link to={`/incidents/${encodeURIComponent(o.incident.id)}?tab=ops`} className="mt-2 flex items-center gap-2 text-sm hover:text-teal">
                     <ClassMark c={o.incident.threatClass} />
                     <span className="truncate">{o.incident.title}</span>
                   </Link>
                   <Cleared level={Math.max(2, o.incident.clearance - 1)}>
                     <p className="mt-3 text-sm leading-relaxed text-ink/85">{o.outcome}</p>
                   </Cleared>
-                </div>
+                </Frame>
               ))}
             </div>
           </Section>
@@ -44,25 +44,25 @@ export function Operations() {
 export function Masking() {
   return (
     <>
-      <PageHead path="дела · отдел маскировки" title="Маскировка" sub="Что узнало общество. Слева — что было на самом деле, справа — официальная версия." />
+      <PageHead path="Дела · отдел маскировки" title="Маскировка" sub="Что узнало общество. Слева — что было на самом деле, справа — официальная версия." />
       <div className="space-y-3">
         {incidents.map((i) => (
-          <div key={i.id} className="grid overflow-hidden rounded-md border border-line md:grid-cols-2">
-            <Link to={`/incidents/${encodeURIComponent(i.id)}?tab=mask`} className="bg-surface p-4 hover:bg-surface-2">
+          <Frame key={i.id} className="grid overflow-hidden md:grid-cols-2">
+            <Link to={`/incidents/${encodeURIComponent(i.id)}?tab=mask`} className="p-4 hover:bg-surface-2/70">
               <div className="font-mono text-[11px] text-faint">
                 {i.id} · {i.location}
               </div>
-              <div className="mt-1 font-medium">{i.title}</div>
+              <div className="mt-1 font-display text-[18px]">{i.title}</div>
               <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
                 <StatusTag s={i.status} />
                 {i.masking.leaks.length > 0 && <span className="text-c2">утечек: {i.masking.leaks.length}</span>}
               </div>
             </Link>
-            <div className="paper p-4">
-              <div className="font-mono text-[10px] tracking-widest text-paper-dim uppercase">Официальная версия</div>
-              <p className="mt-1 text-[15px] text-paper-ink">«{i.coverStory}»</p>
+            <div className="border-t border-line bg-bg-2/60 p-4 md:border-t-0 md:border-l">
+              <div className="kicker text-[10px]!">Официальная версия</div>
+              <p className="mt-1 font-display text-[17px] text-ink/85 italic">«{i.coverStory}»</p>
             </div>
-          </div>
+          </Frame>
         ))}
       </div>
     </>
@@ -73,16 +73,16 @@ export function Masking() {
 export function Tech() {
   return (
     <>
-      <PageHead path="картотека · спецсредства" title="Технологии Управления" sub="Собственные разработки и воспроизведённые трофеи. Общество о них не знает и не должно узнать." />
+      <PageHead path="Картотека · спецсредства" title="Технологии Управления" sub="Собственные разработки и воспроизведённые трофеи. Общество о них не знает и не должно узнать." />
       <div className="grid gap-4 lg:grid-cols-2">
         {tech.map((t) => (
-          <article key={t.id} className="rounded-md border border-line bg-surface p-6">
+          <Frame key={t.id} className="p-6">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <div className="font-mono text-xs text-acc">
+                <div className="font-mono text-xs text-teal">
                   {t.id} · {t.kind}
                 </div>
-                <h2 className="mt-1 font-display text-lg leading-snug">{t.name}</h2>
+                <h2 className="mt-1 font-display text-[22px] leading-snug">{t.name}</h2>
                 <div className="mt-1 text-sm text-dim">{t.origin}</div>
               </div>
               <span className="shrink-0 rounded-sm border border-line-2 px-2 py-1 font-mono text-[11px] text-dim">гриф {t.clearance}</span>
@@ -90,7 +90,7 @@ export function Tech() {
             <div className="mt-4">
               <Cleared level={t.clearance}>
                 <p className="text-[15px] leading-relaxed">{t.description}</p>
-                <div className="mt-4 rounded-md bg-c3/10 p-3 text-sm">
+                <div className="mt-4 border-l-2 border-c3 bg-c3/10 p-3 text-sm">
                   <span className="font-medium text-c3">Ограничения. </span>
                   <span className="text-ink/85">{t.limits}</span>
                 </div>
@@ -106,7 +106,7 @@ export function Tech() {
                 )}
               </Cleared>
             </div>
-          </article>
+          </Frame>
         ))}
       </div>
     </>
@@ -120,14 +120,14 @@ export function MailPage() {
   const sel = mail.find((m) => m.id === sp.get('id')) ?? mail[0]
   return (
     <>
-      <PageHead path="канцелярия · входящие" title="Служебная почта" />
+      <PageHead path="Канцелярия · входящие" title="Служебная" accent="почта" />
       <div className="grid gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
-        <div className="overflow-hidden rounded-md border border-line">
+        <Frame className="overflow-hidden">
           {mail.map((m) => (
             <button
               key={m.id}
               onClick={() => setSp({ id: m.id })}
-              className={`block w-full border-b border-line px-4 py-3.5 text-left last:border-b-0 ${sel?.id === m.id ? 'bg-surface-2 shadow-[inset_3px_0_0_#ff6b2c]' : 'bg-surface hover:bg-surface-2'}`}
+              className={`block w-full border-b border-line px-4 py-3.5 text-left last:border-b-0 ${sel?.id === m.id ? 'bg-surface-2 shadow-[inset_3px_0_0_#8fd1c6]' : 'hover:bg-surface-2/70'}`}
             >
               <div className="flex justify-between font-mono text-[11px] text-faint">
                 <span>{fmtDate(m.date)}</span>
@@ -137,27 +137,27 @@ export function MailPage() {
               <div className="truncate text-sm text-dim">{m.from}</div>
             </button>
           ))}
-        </div>
+        </Frame>
         {sel && (
           <Cleared level={sel.clearance}>
-            <article className="paper rounded-sm p-6 md:p-10">
-              <div className="grid gap-1 font-mono text-[12px] text-paper-dim">
+            <Frame className="p-6 md:p-10">
+              <div className="grid gap-1 font-mono text-[12px] text-dim">
                 <span>От: {sel.from}</span>
                 <span>Кому: {sel.to}</span>
                 <span>
                   Дата: {fmtDate(sel.date)} · Исх. № {sel.id}
                 </span>
               </div>
-              <h2 className="mt-6 font-display text-xl font-semibold">{sel.subject}</h2>
+              <h2 className="mt-6 font-display text-[26px] leading-snug">{sel.subject}</h2>
               <div className="mt-5">
-                <DocText text={sel.body} onPaper />
+                <DocText text={sel.body} />
               </div>
               {sel.incident && (
                 <div className="mt-6 text-sm">
                   По делу: <Ref to={`/incidents/${encodeURIComponent(sel.incident)}`}>{sel.incident}</Ref> {byId.incident(sel.incident)?.title}
                 </div>
               )}
-            </article>
+            </Frame>
           </Cleared>
         )}
       </div>
@@ -169,9 +169,9 @@ export function MailPage() {
 export function Regulations() {
   return (
     <>
-      <PageHead path="канцелярия · справочник" title="Регламенты" sub="Основные понятия и порядок работы с делами. Обязательно к прочтению при заступлении на службу." />
+      <PageHead path="Канцелярия · справочник" title="Регламенты" sub="Основные понятия и порядок работы с делами. Обязательно к прочтению при заступлении на службу." />
       <div className="grid max-w-5xl gap-12">
-        <Section n="01" title="Основные положения">
+        <Section title="Основные положения">
           <ol className="space-y-3 text-[15px]">
             {[
               'Собственных сверхъестественных явлений на Земле не зафиксировано. Всё необычное имеет иномирное происхождение.',
@@ -182,32 +182,32 @@ export function Regulations() {
               'Общество не должно узнать о прорывах. Каждое дело закрывается легендой прикрытия.',
             ].map((t, n) => (
               <li key={n} className="flex gap-4">
-                <span className="font-mono text-acc">{n + 1}.</span>
+                <span className="font-mono text-teal">{n + 1}.</span>
                 {t}
               </li>
             ))}
           </ol>
         </Section>
-        <Section n="02" title="Класс угрозы">
+        <Section title="Класс угрозы">
           <div className="grid gap-2 sm:grid-cols-5">
             {[1, 2, 3, 4, 5].map((c) => (
-              <div key={c} className="rounded-md border border-line bg-surface p-4">
+              <Frame key={c} className="p-4">
                 <ClassMark c={c} />
-                <div className="mt-2 font-display text-sm">
+                <div className="mt-2 font-display text-[17px]">
                   {ROMAN[c]} · {CLASS_NAME[c]}
                 </div>
                 <div className="mt-1 text-sm text-dim">
                   {['', 'здание, квартал', 'город', 'регион, несколько городов', 'государство', 'весь мир'][c]}
                 </div>
-              </div>
+              </Frame>
             ))}
           </div>
         </Section>
-        <Section n="03" title="Жизненный цикл дела">
+        <Section title="Жизненный цикл дела">
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            {['Сигнал', 'Подтверждён', 'Расследование', 'Операция', 'Урегулирование'].map((s, n, a) => (
+            {['Сигнал', 'Разбор', 'Дело: активно', 'Стабилизировано', 'Закрыто', 'Разбор после закрытия'].map((s, n, a) => (
               <span key={s} className="flex items-center gap-2">
-                <span className="rounded-md border border-line-2 bg-surface px-3 py-1.5">{s}</span>
+                <span className="border border-line-2 bg-surface/70 px-3 py-1.5">{s}</span>
                 {n < a.length - 1 && <span className="text-faint">→</span>}
               </span>
             ))}
@@ -218,13 +218,14 @@ export function Regulations() {
             ))}
           </div>
           <ul className="mt-6 space-y-2 text-[15px] text-ink/90">
-            <li>— Дело открывается только из сигнала.</li>
+            <li>— Дело открывается только из сигнала. За каждым делом закрепляются четыре роли: командир, аналитик, связь и маскировка, научный куратор.</li>
             <li>— К операции переходят после назначения ответственного и присвоения класса.</li>
-            <li>— Дело закрывается только при наличии итогового заключения и подтверждённой легенды прикрытия.</li>
+            <li>— Командир регулярно подаёт тактический отчёт: обстановка, действия, что нужно. Руководству направляется исполнительная сводка.</li>
+            <li>— Дело закрывается только при отсутствии открытых задач, наличии итогового заключения и подтверждённой легенды прикрытия. После закрытия проводится разбор.</li>
             <li>— Статус «Урегулирование невозможно» требует подписи руководства. Такие дела регулярно пересматриваются.</li>
           </ul>
         </Section>
-        <Section n="04" title="Типы инцидентов">
+        <Section title="Типы инцидентов">
           <dl className="grid gap-x-8 gap-y-3 text-[15px] md:grid-cols-2">
             {[
               ['Субъект', 'Разумное лицо из другой реальности.'],
@@ -238,7 +239,7 @@ export function Regulations() {
               ['Влияние', 'Прорыв без материального носителя: сны, голоса, внушение. Детекторами К не фиксируется.'],
             ].map(([k, v]) => (
               <div key={k} className="border-b border-line pb-3">
-                <dt className="font-display text-sm text-acc">{k}</dt>
+                <dt className="font-display text-[17px] text-teal">{k}</dt>
                 <dd className="mt-1 text-ink/85">{v}</dd>
               </div>
             ))}

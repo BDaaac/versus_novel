@@ -132,3 +132,40 @@ export interface DataFile {
   objects: ObjectEntry[]
   incidents: Incident[]
 }
+
+/* ---------- Слой управления инцидентом (по модели Netflix Dispatch) ---------- */
+export interface Staff {
+  id: string
+  callsign: string
+  name: string
+  department: string
+  status: string
+}
+export interface Task {
+  id: string
+  title: string
+  owner: string
+  status: 'открыта' | 'выполнена' | 'просрочена' | 'отменена'
+  created: string
+  due: string
+  resolved: string | null
+}
+export interface Tactical {
+  at: string
+  author: string
+  conditions: string
+  actions: string
+  needs: string
+}
+export interface DispatchCase {
+  priority: 'высокий' | 'средний' | 'низкий'
+  roles: { commander: string; analyst: string; liaison: string; science: string }
+  tasks: Task[]
+  tactical: Tactical[]
+  executive?: { at: string; author: string; text: string }
+  review?: { at: string; lessons: string[]; actions: string[] }
+}
+export interface DispatchFile {
+  staff: Staff[]
+  incidents: Record<string, DispatchCase>
+}
